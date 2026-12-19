@@ -9,7 +9,8 @@ from PIL import Image
 from pypdf import PdfReader
 from reportlab.pdfgen.canvas import Canvas
 
-from backend.extract import parse, sensitive
+from backend import ocr
+from backend.extract import lines_of, mask_rows, parse, sensitive
 from backend.main import app
 from backend.sample import example, form, receipt
 
@@ -85,12 +86,36 @@ def test_form():
     image = form()
     raw = submit(image, language="ben", redact="false").json()["pages"][0]
     page = submit(image, language="ben").json()["pages"][0]
-    print("Synthetic form before masking:", raw["text"])
-    print("Masked regions:", page["masks"])
     assert "রাজশাহী" in raw["text"]
     assert "রাজশাহী" in page["text"]
     assert page["masks"] and "০১৭" not in page["text"]
     assert len(page["masks"]) == 1
+
+
+def test_missed_line_coordinates(monkeypatch):
+    gray = np.full((280, 360), 255, dtype=np.uint8)
+    for y in (35, 145):
+        gray[y : y + 28, 30:150:3] = 0
+    gray[215:217, :] = 0  # A horizontal rule is not a third line.
+    first = ocr.Word("নাম", (30, 35, 148, 63), 96)
+    calls = []
+
+    def recognize(image, language, psm):
+        calls.append(psm)
+        if psm == 6:
+            return [first]
+        h, w = image.shape
+        return [ocr.Word("০১৭০০০০০০০০", (14, 14, w - 14, h - 14), 90)]
+
+    monkeypatch.setattr(ocr, "_tesseract", recognize)
+    monkeypatch.setattr(ocr, "languages", lambda: ["ben"])
+    words = ocr.printed(gray, "ben")
+    assert calls == [6, 7]
+    assert words[1].box == (30, 145, 148, 173)
+    masks = mask_rows(gray, lines_of(words))
+    assert len(masks) == 1
+    assert not gray[145:173].any()
+    assert gray[35:63].any()
 
 
 def test_receipt():

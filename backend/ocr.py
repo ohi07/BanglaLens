@@ -56,6 +56,13 @@ def printed(gray, language):
         raise EngineError(
             "Missing Tesseract language data. Install ben and eng or select an installed language."
         )
+    words = _tesseract(gray, language, 6)
+    if "ben" in language:
+        words.extend(_missed_lines(gray, language, tuple(words)))
+    return words
+
+
+def _tesseract(gray, language, psm):
     try:
         result = subprocess.run(
             [
@@ -65,14 +72,14 @@ def printed(gray, language):
                 "-l",
                 language,
                 "--psm",
-                "6",
+                str(psm),
                 "-c",
                 "tessedit_create_tsv=1",
             ],
             input=cv2.imencode(".png", gray)[1].tobytes(),
             capture_output=True,
             check=True,
-            timeout=60,
+            timeout=60 if psm == 6 else 5,
             env={**os.environ, "OMP_THREAD_LIMIT": "2"},
         )
     except (OSError, subprocess.SubprocessError) as exc:
@@ -89,6 +96,55 @@ def printed(gray, language):
             Word(cols[-1].strip(), (x, y, x + w, y + h), round(float(cols[10]), 1))
         )
     return words
+
+
+def _missed_lines(gray, language, words):
+    """Retry isolated bands of ink that block segmentation skipped entirely."""
+    height, width = gray.shape
+    _, ink = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)
+    active = np.flatnonzero(np.count_nonzero(ink, axis=1) >= max(3, width // 500))
+    if not active.size:
+        return
+    # Join detached vowel marks, but keep separate lines independent.
+    bands = np.split(active, np.flatnonzero(np.diff(active) > 6) + 1)
+    attempts = 0
+    for band in bands:
+        top, bottom = int(band[0]), int(band[-1]) + 1
+        h = bottom - top
+        if h < 10 or h > min(180, height // 3):
+            continue
+        if any(word.box[1] < bottom and word.box[3] > top for word in words):
+            continue
+        strip = ink[top:bottom]
+        cols = np.flatnonzero(strip.any(axis=0))
+        left, right = int(cols[0]), int(cols[-1]) + 1
+        density = np.count_nonzero(strip) / (h * (right - left))
+        if right - left < h or not 0.025 <= density <= 0.60:
+            continue
+
+        # Bound subprocess work on noisy photos. Use a single-line layout with a
+        # white margin and undo both scaling and padding on the returned boxes.
+        if attempts >= 4:
+            break
+        attempts += 1
+        pad = 14
+        crop = gray[top:bottom, left:right]
+        scale = min(2.0, max(0.5, 42 / h))
+        line = cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+        sy, sx = line.shape[0] / h, line.shape[1] / (right - left)
+        padded = cv2.copyMakeBorder(
+            line, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=255
+        )
+        for word in _tesseract(padded, language, 7):
+            x, y, r, b = word.box
+            box = (
+                max(left, left + int((x - pad) / sx)),
+                max(top, top + int((y - pad) / sy)),
+                min(right, left + int(np.ceil((r - pad) / sx))),
+                min(bottom, top + int(np.ceil((b - pad) / sy))),
+            )
+            if box[0] < box[2] and box[1] < box[3]:
+                yield Word(word.text, box, word.confidence)
 
 
 @lru_cache(maxsize=1)
