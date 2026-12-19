@@ -1,0 +1,14 @@
+**
+!requirements.txt
+!backend/
+!backend/*.py
+!web/
+!web/package*.json
+!web/index.html
+!web/vite.config.js
+!web/src/
+!web/src/*.css
+!web/src/*.jsx
+web/node_modules/
+web/dist/
+**/__pycache__/
