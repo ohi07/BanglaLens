@@ -81,9 +81,16 @@ def test_manual_mask():
 
 
 def test_form():
-    page = submit(form(), language="ben").json()["pages"][0]
+    # Compare only the generated form so failures distinguish OCR from over-masking.
+    image = form()
+    raw = submit(image, language="ben", redact="false").json()["pages"][0]
+    page = submit(image, language="ben").json()["pages"][0]
+    print("Synthetic form before masking:", raw["text"])
+    print("Masked regions:", page["masks"])
+    assert "রাজশাহী" in raw["text"]
     assert "রাজশাহী" in page["text"]
     assert page["masks"] and "০১৭" not in page["text"]
+    assert len(page["masks"]) == 1
 
 
 def test_receipt():
