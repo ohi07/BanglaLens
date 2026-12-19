@@ -32,6 +32,7 @@ def sensitive(text):
 
 
 def parse(lines):
+    lines = [unicodedata.normalize("NFC", line) for line in lines]
     fields, summary = [], {}
     for line in lines:
         match = FIELD.match(line)
@@ -45,7 +46,10 @@ def parse(lines):
                 continue
             value = m[1].strip().translate(DIGITS)
             if key in {"tax", "total"}:
-                amount = re.search(r"\d[\d,]*(?:\.\d+)?", value)
+                amount = re.search(
+                    r"\d[\d,]*(?:\.\d+)?",
+                    re.sub(r"\d[\d,]*(?:\.\d+)?\s*%", "", value),
+                )
                 if not amount:
                     continue
                 value = amount[0].replace(",", "")

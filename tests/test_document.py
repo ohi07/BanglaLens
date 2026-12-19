@@ -49,6 +49,26 @@ def test_fields_and_numbers():
     assert result["fields"][-1]["value"] == "৳১,২৫০.৫০"
 
 
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("VAT (15%): 45.00", "45.00"),
+        ("ভ্যাট (১৫%): ৳৪৫.৫০", "45.50"),
+        ("Tax (7.5%): 30.00", "30.00"),
+        ("VAT: 15%", None),
+    ],
+)
+def test_tax_with_percentage_rate(line, expected):
+    summary = parse([line])["summary"]
+    assert summary.get("tax") == expected
+
+
+def test_parse_nfd_bengali():
+    result = parse(["রসিদ নংঃ ১২৭", "সর্বম\u09c7\u09beটঃ ৪৫০"])
+    assert result["type"] == "Receipt"
+    assert result["summary"] == {"number": "127", "total": "450"}
+
+
 def test_invoice():
     response = submit(example())
     assert response.status_code == 200
