@@ -48,14 +48,18 @@ Tested with Python 3.12 and Node 24. On Debian or Ubuntu with these runtimes ins
 
 ```sh
 sudo apt-get update
-sudo apt-get install -y tesseract-ocr tesseract-ocr-ben tesseract-ocr-eng fonts-noto-core fonts-dejavu-core
+sudo apt-get install -y tesseract-ocr tesseract-ocr-eng fonts-noto-core fonts-dejavu-core
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
+python scripts/setup_ocr.py
+export TESSDATA_PREFIX="$PWD/.tessdata"
 npm --prefix web ci
 npm --prefix web run build
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
+
+The setup script verifies the SHA-256 digest of the Bengali `4.0.0_best_int` model from [@tesseract.js-data/ben 1.0.0](https://www.npmjs.com/package/@tesseract.js-data/ben/v/1.0.0) and copies the installed English model into the same project directory. It leaves system models untouched. Run the export command again in each new shell before starting the server or tests. Docker and GitHub Actions set this automatically.
 
 For UI development, run `npm --prefix web run dev` in another terminal. Vite proxies API requests to port 8000. Override the font paths with `BL_BN_FONT` and `BL_EN_FONT` when needed. Use Unicode TrueType fonts with Bengali and Latin coverage respectively. Check installed languages with `tesseract --list-langs`.
 

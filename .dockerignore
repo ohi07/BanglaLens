@@ -1,5 +1,8 @@
 **
 !requirements.txt
+!scripts/
+scripts/*
+!scripts/setup_ocr.py
 !backend/
 !backend/*.py
 !web/

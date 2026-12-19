@@ -8,8 +8,11 @@ RUN npm run build
 FROM python:3.12-slim-trixie
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    tesseract-ocr tesseract-ocr-ben tesseract-ocr-eng fonts-noto-core fonts-dejavu-core \
+    tesseract-ocr tesseract-ocr-eng fonts-noto-core fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
+COPY scripts/setup_ocr.py scripts/
+RUN python scripts/setup_ocr.py
+ENV TESSDATA_PREFIX=/app/.tessdata
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ backend/
