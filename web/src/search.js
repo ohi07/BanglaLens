@@ -41,3 +41,8 @@ export function searchLines(pages, query, { mode = "nfc", whole = false } = {}) 
   });
   return buckets.flat();
 }
+
+export function formatSearchCount(count) {
+  if (count === 0) return "No matching lines.";
+  return count === 1 ? "1 matching line" : `${count} matching lines`;
+}

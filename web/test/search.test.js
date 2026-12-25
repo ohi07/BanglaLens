@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { searchLines } from "../src/search.js";
+import { formatSearchCount, searchLines } from "../src/search.js";
 import { lines, queries, score } from "../../scripts/search-benchmark.mjs";
 
 const find = (text, query, options) =>
@@ -65,4 +65,10 @@ test("all labeled lines and near misses are checked in every mode", () => {
     assert.equal(result.fp.size, 0);
     if (mode !== "raw") assert.equal(result.first, queries.length);
   }
+});
+
+test("formatSearchCount handles zero, singular, and plural results", () => {
+  assert.equal(formatSearchCount(0), "No matching lines.");
+  assert.equal(formatSearchCount(1), "1 matching line");
+  assert.equal(formatSearchCount(5), "5 matching lines");
 });

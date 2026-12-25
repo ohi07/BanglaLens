@@ -1,4 +1,4 @@
-import { searchLines } from "./search.js";
+import { formatSearchCount, searchLines } from "./search.js";
 import React, { useMemo, useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -372,13 +372,14 @@ function Review({ result, reset, run, file, boxes }) {
               </div>
               {q ? (
                 <div>
-                  {hits.length
-                    ? hits.map(({ i, t }, j) => (
-                        <button className="hit" key={j} onClick={() => move(i)}>
-                          p. {i + 1} · {t}
-                        </button>
-                      ))
-                    : "No matching lines."}
+                  <p className="search-count" role="status" aria-live="polite">
+                    {formatSearchCount(hits.length)}
+                  </p>
+                  {hits.map(({ i, t }, j) => (
+                    <button className="hit" key={j} onClick={() => move(i)}>
+                      p. {i + 1} · {t}
+                    </button>
+                  ))}
                 </div>
               ) : (
                 <>
