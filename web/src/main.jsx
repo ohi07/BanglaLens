@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
+import { searchLines } from "./search.js";
+import React, { useMemo, useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Scan,
@@ -143,12 +144,12 @@ function Review({ result, reset, run, file, boxes }) {
     [end, setEnd] = useState(null);
   const { pages, pdf, ...metadata } = result,
     p = pages[page];
-  const q = query.trim().toLowerCase();
-  const hits = pages.flatMap((item, i) =>
-    item.text
-      .split("\n")
-      .filter((t) => t.toLowerCase().includes(q))
-      .map((t) => ({ i, t })),
+  const [whole, setWhole] = useState(false);
+  const [digits, setDigits] = useState(false);
+  const q = query.trim();
+  const hits = useMemo(
+    () => searchLines(pages, q, { whole, mode: digits ? "digits" : "nfc" }),
+    [pages, q, whole, digits],
   );
   const clean = {
     ...metadata,
@@ -356,6 +357,18 @@ function Review({ result, reset, run, file, boxes }) {
                     <X />
                   </button>
                 )}
+              </div>
+              <div className="search-options">
+                <label>
+                  <input type="checkbox" checked={whole}
+                    onChange={(e) => setWhole(e.target.checked)} />
+                  Whole words
+                </label>
+                <label>
+                  <input type="checkbox" checked={digits}
+                    onChange={(e) => setDigits(e.target.checked)} />
+                  Match ০–৯ and 0–9
+                </label>
               </div>
               {q ? (
                 <div>

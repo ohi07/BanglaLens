@@ -1,0 +1,19 @@
+[
+  {"q":"কো","hits":["reader:5","reader:6"],"miss":["reader:2","reader:3","reader:4","reader:7","mixed:6"]},
+  {"q":"কে\u09be","hits":["reader:5","reader:6"],"miss":["reader:4","reader:8"]},
+  {"q":"কৌ","hits":["reader:7","reader:8"],"miss":["reader:5","reader:6"]},
+  {"q":"কে\u09d7","hits":["reader:7","reader:8"],"miss":["reader:4","reader:6"]},
+  {"q":"কাল","hits":["reader:2"],"miss":["reader:3","reader:4"]},
+  {"q":"চাঁদ","hits":["reader:9"],"miss":["reader:10"]},
+  {"q":"ব\u09dc","hits":["noisy:2"],"miss":["noisy:3","noisy:4"]},
+  {"q":"দৃ\u09dd","hits":["noisy:5"],"miss":["noisy:6"]},
+  {"q":"হ\u09df","hits":["noisy:7"],"miss":["noisy:8"]},
+  {"q":"রং","hits":["noisy:9"],"miss":["noisy:10"]},
+  {"q":"দুঃখ","hits":["noisy:11"],"miss":["noisy:12"]},
+  {"q":"425","hits":["mixed:4","noisy:13"],"miss":["mixed:3","table:10"]},
+  {"q":"Book 25","hits":["mixed:1","mixed:2"],"miss":["table:8"]},
+  {"q":"A৭","hits":["mixed:6","mixed:7"],"miss":["mixed:8"]},
+  {"q":"invoice","hits":["table:1","table:3"],"miss":["table:2"]},
+  {"q":"ধন্যবাদ","hits":["table:11"],"miss":["table:1"]},
+  {"q":"ঢাকা","hits":["mixed:5"],"miss":["mixed:4"]}
+]

@@ -64,6 +64,8 @@ def test_tax_with_percentage_rate(line, expected):
 
 
 def test_parse_nfd_bengali():
+    original = "সর্বম\u09c7\u09beটঃ ৪৫০"
+    assert parse([original])["text"] == original
     result = parse(["রসিদ নংঃ ১২৭", "সর্বম\u09c7\u09beটঃ ৪৫০"])
     assert result["type"] == "Receipt"
     assert result["summary"] == {"number": "127", "total": "450"}
@@ -190,3 +192,17 @@ def test_shadow_correction():
     page = submit(buffer.getvalue(), enhance="true").json()["pages"][0]
     assert page["summary"]["total"] == "450"
     assert page["tables"][0][2][-1] == "150"
+
+
+def test_uneven_lighting_keeps_noisy_page_readable():
+    from pathlib import Path
+
+    from scripts.benchmark import error_rate, normalize
+    from scripts.ocr_fixtures import render
+
+    path = Path(__file__).resolve().parents[1] / "fixtures/search/pages.json"
+    pages = json.loads(path.read_text(encoding="utf-8"))
+    sample = next(p for p in pages if p["id"] == "noisy")
+    page = submit(render(sample), language="ben", enhance="true").json()["pages"][0]
+    expected = normalize(" ".join(sample["lines"]))
+    assert error_rate(expected, normalize(page["text"])) < 0.25

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "reader",
+    "language": "ben",
+    "lines": ["বাংলা পাঠ", "কাল", "কালো", "কোল", "কো", "কে\u09be", "কৌ", "কে\u09d7", "চাঁদ ওঠে।", "চাদ", "বই পড়ি।"]
+  },
+  {
+    "id": "noisy",
+    "language": "ben",
+    "lines": ["বাগানে ফুল", "বড়", "বড", "বর", "দৃঢ়", "দৃঢ", "হয়", "হয", "রং", "র", "দুঃখ", "দুখ", "রসিদ ৪২৫।"]
+  },
+  {
+    "id": "table",
+    "language": "ben+eng",
+    "lines": ["পদ্মা স্টেশনারি INVOICE", "Rajshahi, Bangladesh", "Invoice No: BL-1042", "Date: 19 Dec 2026", "Customer: Sample School", "Email: orders@example.org", "Item Qty BDT", "Notebook 2 300", "Marker 5 150", "Total: BDT 450", "ধন্যবাদ"]
+  },
+  {
+    "id": "mixed",
+    "language": "ben+eng",
+    "lines": ["বই Book ২৫", "বই BOOK 25", "রসিদ ৪২৫০।", "রসিদ 425।", "Office ঢাকা", "কোড A7", "কোড A৭", "কোড A৭০"]
+  }
+]

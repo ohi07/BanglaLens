@@ -120,7 +120,10 @@ def encode(data):
 def enhance_scan(gray):
     # Divide by a smooth estimate of the paper brightness before amplifying contrast.
     # Direct histogram equalization can turn sensor noise in shadows into false text.
-    if np.percentile(gray, 80) < 165 or np.percentile(gray, 20) < 100:
+    low, high = np.percentile(gray, [20, 80])
+    # Uneven illumination can leave the bright side above the dark-page cutoff.
+    shadow = high < 220 and high - low > 50
+    if high < 165 or low < 100 or shadow:
         smooth = cv2.GaussianBlur(gray, (5, 5), 1.05)
         background = cv2.morphologyEx(
             smooth, cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8)

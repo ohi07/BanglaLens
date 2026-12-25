@@ -22,6 +22,12 @@ Open [localhost:8000](http://127.0.0.1:8000). Select **Invoice** under the sampl
 
 The first build downloads packages and both Tesseract language packs. After that, start the existing image offline with `docker compose up --no-build`. Stop with `docker compose down`. No API key, external OCR endpoint or database is required.
 
+## Search Bengali text
+
+The Text tab matches equivalent Unicode spellings while keeping the original OCR lines visible. Exact lines appear first. Select **Whole words** to find `কো` without `কোল`. Enable **Match ০–৯ and 0–9** to find both `৪২৫` and `425`. English search ignores case.
+
+[See four fictional sample pages, search comparisons and OCR error rates](docs/search.md).
+
 ## Try it and give feedback
 
 Try the sample invoice. Does the extracted table match the image? For Bengali OCR errors, share a fictional line with the expected and actual text. Never attach a real ID, invoice or private scan.
@@ -30,7 +36,7 @@ Try the sample invoice. Does the extracted table match the image? For Bengali OC
 
 ### Ways to contribute
 
-[Count matching lines across pages](https://github.com/ohi07/BanglaLens/issues/2) · [Match equivalent Bengali spellings in Unicode search](https://github.com/ohi07/BanglaLens/issues/3)
+[Count matching lines across pages](https://github.com/ohi07/BanglaLens/issues/2) · [Add a fictional Bengali search case](docs/search.md#add-a-case)
 
 Check the issue status before starting. See the [contributor guide](CONTRIBUTING.md) for setup and checks.
 

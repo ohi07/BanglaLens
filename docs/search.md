@@ -1,0 +1,56 @@
+# Bengali search checks
+
+Try searching for `কো` on the [reader page](../fixtures/search/pages.json). Lines 5 and 6 look alike but use different Unicode sequences. The two exact lines should appear first. The default partial search also finds `কোল`. Select **Whole words** to exclude it. Neither setting should match `কাল`.
+
+BanglaLens compares lowercase NFC keys and keeps the visible OCR lines unchanged in the text view, clipboard, TXT and JSON text. The structured fields and summary still use normalized values. Search sees only the lines remaining after masking. These rules apply to the web app. PDF viewers provide their own search.
+
+- Exact lines rank above whole tokens, followed by partial matches. Page order breaks ties.
+- Partial matches must start and end at grapheme boundaries. Letters, combining marks, digits, underscores and join controls continue a word. The Bengali danda acts as punctuation.
+- **Match ০–৯ and 0–9** lets a search for `425` find `৪২৫`. Keep it off when script differences matter, especially for identifiers. Turn on **Whole words** to exclude `৪২৫০`.
+- There is no edit distance or global removal of vowels, dots, markers or join controls. Tests include split vowel signs, nukta, chandrabindu, anusvara, visarga, conjuncts, broken clusters, ZWJ and ZWNJ. Use a modern browser with Intl.Segmenter.
+
+## Reproduce
+
+After [native setup](../README.md#native-setup), run from the repository root with the virtual environment and TESSDATA_PREFIX active.
+
+```sh
+npm --prefix web test
+node scripts/search-benchmark.mjs
+python -m scripts.ocr_fixtures
+node scripts/search-benchmark.mjs --ocr
+```
+
+The first two commands require only Node 24. The Python command renders four fictional pages into `exports/search/`, alongside UTF-8 references and OCR transcripts with enhancement off and on. The table uses the built-in invoice. The noisy page uses a brightness gradient, Gaussian noise and seed 42. Redaction is disabled only in this measurement on synthetic inputs. Never add a real document or personal data to the fixtures.
+
+## Search on reference text
+
+The [query labels](../fixtures/search/queries.json) identify lines by page name and one-based line number. All three comparisons use whole words, case-insensitive matching and identical ranking. The relevance labels deliberately include cross-script digit matches to measure what the optional setting recovers.
+
+| Comparison | Precision@1 | Line recall | Near-miss false positives | Added hits | Added false positives |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Raw | 14/17 | 15/25 | 0/27 | — | — |
+| NFC | 17/17 | 22/25 | 0/27 | 7 | 0 |
+| NFC and equivalent digits | 17/17 | 25/25 | 0/27 | 3 | 0 |
+
+Precision@1 counts queries whose first result is relevant. Empty results count as misses. Recall counts retrieved query–line pairs. The false-positive rate uses the 27 explicitly labeled near misses. Any unlisted hit fails the benchmark. The last two columns compare each row to the preceding row.
+
+## OCR and retrieval on rendered pages
+
+Local reference run with Tesseract 5.5.0, the project's pinned Bengali model and Node 24.24.0. Results can vary with fonts, OCR versions and rendering libraries.
+
+| Page | CER | WER | Enhanced CER | Enhanced WER |
+| --- | ---: | ---: | ---: | ---: |
+| Reader | 1.75% | 7.14% | 1.75% | 7.14% |
+| Noisy scan | 156.67% | 280.00% | 5.00% | 20.00% |
+| Invoice with table | 0.00% | 0.00% | 0.00% | 0.00% |
+| Mixed scripts | 7.89% | 16.67% | 6.58% | 16.67% |
+
+Character and word error rates use edit distance after NFC and whitespace normalization. Characters are Unicode code points. Insertions can push errors above 100% when OCR turns noise into extra words.
+
+Whole-word search with digit equivalence retrieved 10/18 expected query–page pairs on unenhanced OCR and 16/18 with enhancement. Neither run returned an extra page. We count a page once per query because OCR may change line breaks. A hit elsewhere on a page can hide a missed occurrence. For example, the reader lost the nasal mark in `চাঁদ`, and the mixed page read `425।` as `4251`. These four pages are regression examples. Accuracy on real documents remains unmeasured.
+
+## Add a case
+
+Add a fictional line to [pages.json](../fixtures/search/pages.json) and label both positive and similar negative examples in queries.json. Keep existing line numbers stable. If you change the invoice, update its renderer in backend/sample.py. Run both benchmarks, check what changed and update the expected counts in web/test/search.test.js after reviewing each new hit.
+
+The test design draws on [sahilrajput29’s suggestions in GitHub Community](https://github.com/orgs/community/discussions/216424).

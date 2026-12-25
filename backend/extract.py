@@ -32,7 +32,9 @@ def sensitive(text):
 
 
 def parse(lines):
-    lines = [unicodedata.normalize("NFC", line) for line in lines]
+    # Preserve the OCR code points for display, copying and text/JSON exports.
+    original = "\n".join(lines)
+    lines = unicodedata.normalize("NFC", original).split("\n")
     fields, summary = [], {}
     for line in lines:
         match = FIELD.match(line)
@@ -62,7 +64,7 @@ def parse(lines):
         kind = "Receipt"
     else:
         kind = "Form" if fields else "Document"
-    return {"type": kind, "fields": fields, "summary": summary, "text": text}
+    return {"type": kind, "fields": fields, "summary": summary, "text": original}
 
 
 def lines_of(words):

@@ -12,6 +12,7 @@ scripts/*
 !web/src/
 !web/src/*.css
 !web/src/*.jsx
+!web/src/*.js
 web/node_modules/
 web/dist/
 **/__pycache__/
