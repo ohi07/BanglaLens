@@ -4,6 +4,10 @@ Offline document OCR for Bengali and English. Read a Bangla application form, se
 
 **বাংলা ও ইংরেজি নথি থেকে লেখা, তথ্য ও সারণি বের করুন। শেয়ার করার আগে গোপন তথ্য ঢেকে দিন।**
 
+[Contribute](CONTRIBUTING.md) · [Give feedback](https://github.com/ohi07/BanglaLens/issues/new?template=feedback.md) · [Open tasks](https://github.com/ohi07/BanglaLens/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22)
+
+![Fictional bilingual invoice with its phone number masked and two line items extracted](docs/workspace.png)
+
 ## Run locally
 
 With Docker Desktop running, open PowerShell or a terminal.
@@ -17,6 +21,18 @@ docker compose up --build
 Open [localhost:8000](http://127.0.0.1:8000). Select **Invoice** under the samples, then **Extract document**. Search for `ধন্যবাদ`, check the **Fields** and **Tables** tabs and download a PDF, JSON or text file. The three samples are fictional images generated locally and run through the same OCR as uploads.
 
 The first build downloads packages and both Tesseract language packs. After that, start the existing image offline with `docker compose up --no-build`. Stop with `docker compose down`. No API key, external OCR endpoint or database is required.
+
+## Try it and give feedback
+
+Try the sample invoice. Does the extracted table match the image? For Bengali OCR errors, share a fictional line with the expected and actual text. Never attach a real ID, invoice or private scan.
+
+[Share your experience](https://github.com/ohi07/BanglaLens/issues/new?template=feedback.md) or [report a bug](https://github.com/ohi07/BanglaLens/issues/new?template=bug.md).
+
+### Ways to contribute
+
+[Count matching lines across pages](https://github.com/ohi07/BanglaLens/issues/2) · [Match equivalent Bengali spellings in Unicode search](https://github.com/ohi07/BanglaLens/issues/3)
+
+Check the issue status before starting. See the [contributor guide](CONTRIBUTING.md) for setup and checks.
 
 ## Version 0.1.0
 
