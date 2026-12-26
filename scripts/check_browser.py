@@ -111,7 +111,6 @@ def check_spans(page):
             percent = overlay.evaluate("(el, prop) => parseFloat(el.style[prop])", prop)
             assert abs(percent * size / 100 - pixels) < 0.01
 
-
     # Keep the same query and document so a stale result is observable.
     page.get_by_label("Whole words").check()
     page.get_by_label("Search all pages").fill("123")
@@ -124,6 +123,18 @@ def check_spans(page):
         assert page.locator(".search-count").inner_text() == (
             "2 matching lines" if enabled else "1 matching line"
         )
+
+
+    # Compare actual downloads against the original, unnormalized OCR lines.
+    originals = [case["text"], invoice["text"]]
+    for label in ("Text", "JSON"):
+        with page.expect_download() as event:
+            page.locator(".exports").get_by_role("button", name=label, exact=True).click()
+        exported = event.value.path().read_text(encoding="utf-8")
+        if label == "Text":
+            assert exported == "\n\n".join(originals)
+        else:
+            assert [p["text"] for p in json.loads(exported)["pages"]] == originals
 
 
 if __name__ == "__main__":
