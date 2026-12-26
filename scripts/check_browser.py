@@ -82,6 +82,19 @@ def check(page, folder):
     assert page.evaluate("document.body.scrollWidth") <= 390
 
 
+def check_copy(page, expected):
+    # Use native copy so the test also catches a stale selection or clipboard.
+    page.evaluate("navigator.clipboard.writeText('before copy')")
+    selected = page.locator("pre mark").evaluate("""mark => {
+        const selection = window.getSelection();
+        selection.selectAllChildren(mark);
+        return selection.toString();
+    }""")
+    assert selected == expected
+    page.keyboard.press("ControlOrMeta+c")
+    assert page.evaluate("navigator.clipboard.readText()") == expected
+
+
 def check_spans(page):
     # Replay decomposed OCR verbatim. A live engine can compose the vowel sign.
     path = Path("fixtures/search/span.json")
@@ -96,25 +109,35 @@ def check_spans(page):
     page.get_by_role("button", name="Invoice").click()
     page.get_by_text("Extract document").click()
     page.locator("pre").wait_for()
-    for probe in case["queries"]:
-        page.get_by_label("Search all pages").fill(probe["q"])
-        raw = case["text"][slice(*probe["span"])]
-        assert page.locator(".hit mark").text_content() == raw
-        page.locator(".hit").click()
-        assert page.locator("pre mark").text_content() == raw
-        assert page.locator("pre").text_content() == case["text"]
-        box = case["regions"][0][probe["region"]]["box"]
-        x, y, right, bottom = box
-        overlay = page.locator(".ocr-hit")
-        for prop, pixels, size in [("left", x, 420), ("top", y, 140),
-                                   ("width", right-x, 420), ("height", bottom-y, 140)]:
-            percent = overlay.evaluate("(el, prop) => parseFloat(el.style[prop])", prop)
-            assert abs(percent * size / 100 - pixels) < 0.01
+    page.context.grant_permissions(
+        ["clipboard-read", "clipboard-write"], origin=page.evaluate("location.origin")
+    )
+    toggle = page.get_by_label("Match ০–৯ and 0–9")
+    for enabled in (False, True, False):
+        toggle.set_checked(enabled)
+        for probe in case["queries"]:
+            page.get_by_label("Search all pages").fill(probe["q"])
+            raw = case["text"][slice(*probe["span"])]
+            assert page.locator(".hit mark").text_content() == raw
+            page.locator(".hit").click()
+            assert page.locator("pre mark").text_content() == raw
+            assert page.locator("pre").text_content() == case["text"]
+            box = case["regions"][0][probe["region"]]["box"]
+            x, y, right, bottom = box
+            overlay = page.locator(".ocr-hit")
+            for prop, pixels, size in [("left", x, 420), ("top", y, 140),
+                                       ("width", right-x, 420), ("height", bottom-y, 140)]:
+                percent = overlay.evaluate("(el, prop) => parseFloat(el.style[prop])", prop)
+                assert abs(percent * size / 100 - pixels) < 0.01
+            check_copy(page, raw)
+
+    page.get_by_role("button", name="Copy page text").click()
+    page.get_by_role("button", name="Copied", exact=True).wait_for()
+    assert page.evaluate("navigator.clipboard.readText()") == case["text"]
 
     # Keep the same query and document so a stale result is observable.
     page.get_by_label("Whole words").check()
     page.get_by_label("Search all pages").fill("123")
-    toggle = page.get_by_label("Match ০–৯ and 0–9")
     for enabled in (False, True, False):
         toggle.set_checked(enabled)
         expected = ["123", "১২৩"] if enabled else ["123"]
@@ -123,7 +146,6 @@ def check_spans(page):
         assert page.locator(".search-count").inner_text() == (
             "2 matching lines" if enabled else "1 matching line"
         )
-
 
     # Compare actual downloads against the original, unnormalized OCR lines.
     originals = [case["text"], invoice["text"]]
