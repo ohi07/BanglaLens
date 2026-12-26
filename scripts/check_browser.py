@@ -22,6 +22,21 @@ def check(page, folder):
     assert "BL-1042" in page.locator(".extract").inner_text()
     page.get_by_role("button", name="Text", exact=True).last.click()
     search = page.get_by_label("Search all pages")
+    status = page.locator(".search-count")
+    for width in (390, 1300):
+        page.set_viewport_size({"width": width, "height": 900})
+        for term, expected in [("example.org", "No matching lines."),
+                               ("ধন্যবাদ", "1 matching line"), ("0", None)]:
+            search.fill(term)
+            count = page.locator(".hit").count()
+            if expected is None:
+                assert count > 1
+                expected = f"{count} matching lines"
+            assert status.inner_text() == expected
+            assert page.evaluate("document.body.scrollWidth") <= width
+        page.get_by_label("Clear search").click()
+        assert status.text_content() == ""
+        assert page.locator(".hit").count() == 0
     search.fill("example.org")
     page.get_by_text("No matching lines.").wait_for()
     search.fill("১০৪২")
@@ -106,6 +121,9 @@ def check_spans(page):
         expected = ["123", "১২৩"] if enabled else ["123"]
         assert page.locator(".hit mark").all_text_contents() == expected
         assert page.locator(".hit").count() == len(expected)
+        assert page.locator(".search-count").inner_text() == (
+            "2 matching lines" if enabled else "1 matching line"
+        )
 
 
 if __name__ == "__main__":

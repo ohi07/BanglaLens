@@ -1,4 +1,4 @@
-import { searchLines } from "./search.js";
+import { formatSearchCount, searchLines } from "./search.js";
 import React, { useMemo, useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -393,15 +393,16 @@ function Review({ result, reset, run, file, boxes }) {
                   Match ০–৯ and 0–9
                 </label>
               </div>
+              <p className="search-count" role="status" aria-live="polite">
+                {q ? formatSearchCount(hits.length) : ""}
+              </p>
               {q ? (
                 <div>
-                  {hits.length
-                    ? hits.map((hit, j) => (
-                        <button className="hit" key={j} onClick={() => move(hit.i, hit)}>
-                          <span>p. {hit.i + 1} · <MarkedLine hit={hit} /></span>
-                        </button>
-                      ))
-                    : "No matching lines."}
+                  {hits.map((hit, j) => (
+                    <button className="hit" key={j} onClick={() => move(hit.i, hit)}>
+                      <span>p. {hit.i + 1} · <MarkedLine hit={hit} /></span>
+                    </button>
+                  ))}
                 </div>
               ) : (
                 <>

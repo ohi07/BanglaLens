@@ -482,6 +482,8 @@ pre {
     sans-serif;
   margin: 24px 0;
 }
+.search-count { margin: 0; font-size: 0.9rem; font-weight: 600; }
+.search-count:not(:empty) { margin: 0.75rem 0; }
 .hit {
   text-align: left;
   justify-content: start;

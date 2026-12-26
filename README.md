@@ -24,7 +24,7 @@ The first build downloads packages and both Tesseract language packs. After that
 
 ## Search Bengali text
 
-The Text tab matches equivalent Unicode spellings while keeping the original OCR lines visible. Exact lines appear first. Select **Whole words** to find `কো` without `কোল`. Enable **Match ০–৯ and 0–9** to find both `৪২৫` and `425`. English search ignores case. Select a hit to highlight the original text and its OCR regions on the page.
+The Text tab matches equivalent Unicode spellings while keeping the original OCR lines visible. The count includes each matching line once across all pages, even when a term repeats. Exact lines appear first. Select **Whole words** to find `কো` without `কোল`. Enable **Match ০–৯ and 0–9** to find both `৪২৫` and `425`. English search ignores case. Select a hit to highlight the original text and its OCR regions on the page.
 
 [See four fictional sample pages, search comparisons and OCR error rates including a public screenshot check](docs/search.md).
 
@@ -36,7 +36,7 @@ Try the sample invoice. Does the extracted table match the image? For Bengali OC
 
 ### Ways to contribute
 
-[Count matching lines across pages](https://github.com/ohi07/BanglaLens/issues/2) · [Add a fictional Bengali search case](docs/search.md#add-a-case)
+[Add a fictional Bengali search case](docs/search.md#add-a-case)
 
 Check the issue status before starting. See the [contributor guide](CONTRIBUTING.md) for setup and checks.
 

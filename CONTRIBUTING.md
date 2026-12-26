@@ -1,8 +1,8 @@
 # Contributing to BanglaLens
 
-[Browse open issues](https://github.com/ohi07/BanglaLens/issues) and check for an existing pull request. If you want a starting point, try one of these tasks.
+[Browse open issues](https://github.com/ohi07/BanglaLens/issues) and check for an existing pull request. If you want a starting point, try this task.
 
-[Count matching lines across pages](https://github.com/ohi07/BanglaLens/issues/2) · [Add a fictional Bengali search case](docs/search.md#add-a-case)
+[Add a fictional Bengali search case](docs/search.md#add-a-case)
 
 1. Fork the repository and clone your fork. From its root run `git switch -c fix/short-description`.
 2. Follow the [setup instructions](README.md#native-setup). Skip cloning a second time.

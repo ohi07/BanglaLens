@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { searchLines } from "../src/search.js";
+import { formatSearchCount, searchLines } from "../src/search.js";
 import { lines, queries, score } from "../../scripts/search-benchmark.mjs";
 
 const find = (text, query, options) =>
@@ -93,4 +93,16 @@ test("whole numbers respect ordinals, dates, IDs, percentages and decimals", () 
   }
   assert.deepEqual(find("৪২৫।", "425", opts), ["৪২৫।"]);
   assert.deepEqual(find("বিশ্ববি-\nদ্যালয়", "বিশ্ববিদ্যালয়", opts), []);
+});
+
+test("formatSearchCount handles zero, singular, and plural results", () => {
+  assert.equal(formatSearchCount(0), "No matching lines.");
+  assert.equal(formatSearchCount(1), "1 matching line");
+  assert.equal(formatSearchCount(5), "5 matching lines");
+});
+
+test("count each matching line once across pages", () => {
+  const hits = searchLines([{ text: "কো কো\nকাল" }, { text: "কো" }], "কো", { details: true });
+  assert.equal(formatSearchCount(hits.length), "2 matching lines");
+  assert.equal(hits.find(hit => hit.i === 0).spans.length, 2);
 });

@@ -53,6 +53,12 @@ Whole-word search with digit equivalence retrieved 10/18 expected query–page p
 
 Digit equivalence recovered exactly three pairs after NFC. The query `425` found `রসিদ ৪২৫।`, `Book 25` found `বই Book ২৫`, and `A৭` found `কোড A7`. Whole words now excludes numeric fragments inside decimals, grouped amounts, percentages, dates and hyphenated IDs. For example, search for the full `১,২০০.০০` or switch off Whole words to find `২০০`. Lines remain separate, so a word split across two lines still needs separate searches.
 
+## Count matching lines
+
+Search the built-in Invoice for `0`. The total counts matching lines across all pages. In this example `300` has two highlighted zeros but contributes one line.
+
+![Five matching lines on the sample invoice](search-count.png)
+
 ## Check highlight positions
 
 ![Decomposed Bengali followed by punctuation and the word next](../fixtures/search/span.png)
