@@ -11,7 +11,7 @@ from .document import InvalidDocument, analyze
 from .ocr import EngineError, configured
 from .sample import example, form, receipt
 
-app = FastAPI(title="BanglaLens", version="0.1.0", docs_url=None, redoc_url=None)
+app = FastAPI(title="BanglaLens", version="0.2.0", docs_url=None, redoc_url=None)
 # PDFium and registered ReportLab fonts share process state.
 processing = Lock()
 LIMIT = 12 * 1024 * 1024

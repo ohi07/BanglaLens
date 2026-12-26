@@ -134,6 +134,17 @@ function download(file, content, type) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 2000);
 }
+function MarkedLine({ hit }) {
+  const { t, spans } = hit;
+  let cursor = 0;
+  const parts = [];
+  for (const [start, end] of spans) {
+    parts.push(t.slice(cursor, start), <mark key={start}>{t.slice(start, end)}</mark>);
+    cursor = end;
+  }
+  return <>{parts}{t.slice(cursor)}</>;
+}
+
 function Review({ result, reset, run, file, boxes }) {
   const [page, setPage] = useState(0),
     [tab, setTab] = useState("Text"),
@@ -146,11 +157,16 @@ function Review({ result, reset, run, file, boxes }) {
     p = pages[page];
   const [whole, setWhole] = useState(false);
   const [digits, setDigits] = useState(false);
+  const [selection, select] = useState(null);
   const q = query.trim();
   const hits = useMemo(
-    () => searchLines(pages, q, { whole, mode: digits ? "digits" : "nfc" }),
+    () => searchLines(pages, q, { details: true, whole, mode: digits ? "digits" : "nfc" }),
     [pages, q, whole, digits],
   );
+  // Never reuse a selection after a redaction rebuild.
+  const active = tab === "Text" && !draw &&
+    (q ? hits.find((hit) => hit.i === page)
+       : selection?.source === result && selection.hit);
   const clean = {
     ...metadata,
     pages: pages.map(({ preview, ...safe }) => safe),
@@ -181,7 +197,8 @@ function Review({ result, reset, run, file, boxes }) {
     if (mask.right - mask.x > 0.002 && mask.bottom - mask.y > 0.002)
       run([...boxes, mask]);
   }
-  function move(n) {
+  function move(n, hit = null) {
+    select(hit ? { source: result, hit } : null);
     setPage(n);
     setQuery("");
     setStart(null);
@@ -304,6 +321,12 @@ function Review({ result, reset, run, file, boxes }) {
                 src={"data:image/png;base64," + p.preview}
                 alt={"Processed page " + (page + 1)}
               />
+              {active && active.boxes.map(([x, y, right, bottom], index) => (
+                <span className="ocr-hit" key={index} aria-hidden="true"
+                  style={{ left: x / p.width * 100 + "%", top: y / p.height * 100 + "%",
+                    width: (right - x) / p.width * 100 + "%",
+                    height: (bottom - y) / p.height * 100 + "%" }} />
+              ))}
               {area && (
                 <div
                   className="mask"
@@ -347,7 +370,7 @@ function Review({ result, reset, run, file, boxes }) {
                   aria-label="Search all pages"
                   placeholder="Search all pages"
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => { select(null); setQuery(e.target.value); }}
                 />
                 {q && (
                   <button
@@ -373,9 +396,9 @@ function Review({ result, reset, run, file, boxes }) {
               {q ? (
                 <div>
                   {hits.length
-                    ? hits.map(({ i, t }, j) => (
-                        <button className="hit" key={j} onClick={() => move(i)}>
-                          p. {i + 1} · {t}
+                    ? hits.map((hit, j) => (
+                        <button className="hit" key={j} onClick={() => move(hit.i, hit)}>
+                          <span>p. {hit.i + 1} · <MarkedLine hit={hit} /></span>
                         </button>
                       ))
                     : "No matching lines."}
@@ -383,8 +406,12 @@ function Review({ result, reset, run, file, boxes }) {
               ) : (
                 <>
                   <pre>
-                    {p.text ||
-                      "No visible text. Check the language, masks and scan quality."}
+                    {active ? p.text.split("\n").map((line, index) => (
+                      <React.Fragment key={index}>
+                        {index > 0 && "\n"}
+                        {index === active.row ? <MarkedLine hit={active} /> : line}
+                      </React.Fragment>
+                    )) : p.text || "No visible text. Check the language, masks and scan quality."}
                   </pre>
                   {p.text && (
                     <button
@@ -682,7 +709,7 @@ function App() {
                   <Toggle
                     icon={SunMedium}
                     name="Enhance contrast"
-                    info="For dim or faded scans"
+                    info="For dim, faded or tilted scans"
                     on={enhance}
                     change={setEnhance}
                   />

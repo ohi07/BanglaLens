@@ -66,3 +66,31 @@ test("all labeled lines and near misses are checked in every mode", () => {
     if (mode !== "raw") assert.equal(result.first, queries.length);
   }
 });
+
+test("NFC spans stay in the original text and point to the correct OCR boxes", async () => {
+  const { readFileSync } = await import("node:fs");
+  const page = JSON.parse(readFileSync(new URL("../../fixtures/search/span.json", import.meta.url)));
+  assert.equal(page.text.normalize("NFC").indexOf("next"), 4);
+  for (const { q, span, region } of page.queries) {
+    const [hit] = searchLines([page], q, { details: true });
+    assert.deepEqual(hit.spans, [span]);
+    assert.deepEqual(hit.boxes, [page.regions[0][region].box]);
+    assert.equal(hit.t.slice(...span).normalize("NFC"), q);
+  }
+  const [hit] = searchLines([{text:"🙂 কে\u09be কো"}], "কো", {details:true});
+  assert.deepEqual(hit.spans, [[3,6],[7,9]]);
+});
+
+test("whole numbers respect ordinals, dates, IDs, percentages and decimals", () => {
+  const opts = {mode:"digits", whole:true};
+  for (const [raw, full, fragment] of [
+    ["০.৫", "0.5", "5"], ["৫০%", "50%", "50"], ["১ম","1ম","1"],
+    ["২য়","2য়","2"], ["২৫/১২/২০২৬","25/12/2026","12"],
+    ["BL-১০৪২","bl-1042","1042"], ["১,২০০.০০","1,200.00","200"],
+  ]) {
+    assert.deepEqual(find(raw, full, opts), [raw]);
+    assert.deepEqual(find(raw, fragment, opts), []);
+  }
+  assert.deepEqual(find("৪২৫।", "425", opts), ["৪২৫।"]);
+  assert.deepEqual(find("বিশ্ববি-\nদ্যালয়", "বিশ্ববিদ্যালয়", opts), []);
+});

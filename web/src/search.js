@@ -12,32 +12,61 @@ const wordEnd = /[\p{L}\p{M}\p{N}_\u200c\u200d]$/u;
 const wordStart = /^[\p{L}\p{M}\p{N}_\u200c\u200d]/u;
 const graphemes = new Intl.Segmenter("bn", { granularity: "grapheme" });
 
-function rank(line, query, whole) {
-  if (line.trim() === query) return 0;
-  let partial = false;
-  let segments;
-  for (let at = line.indexOf(query); at >= 0; at = line.indexOf(query, at + 1)) {
-    const end = at + query.length;
-    if (!wordEnd.test(line.slice(0, at)) && !wordStart.test(line.slice(end)))
-      return 1;
-    if (whole || partial) continue;
-    // Don't match just the base of a vowel, nukta or conjunct cluster.
-    segments ??= graphemes.segment(line);
-    partial = segments.containing(at).index === at &&
-      (end === line.length || segments.containing(end).index === end);
+// UTF-16 offsets are line-local, just like String.slice and DOM text ranges.
+function boundaries(raw, mode) {
+  const offsets = new Map([[0, 0]]);
+  let position = 0;
+  for (const { segment, index } of graphemes.segment(raw)) {
+    position += key(segment, mode).length;
+    offsets.set(position, index + segment.length);
   }
-  return partial ? 2 : -1;
+  return offsets;
 }
 
-export function searchLines(pages, query, { mode = "nfc", whole = false } = {}) {
+function isWhole(left, needle, right) {
+  if (wordEnd.test(left) || wordStart.test(right)) return false;
+  // A period or slash between numbers belongs to a decimal or date.
+  if (/^\p{Nd}/u.test(needle) && /\p{Nd}[.,/:-]$/u.test(left)) return false;
+  if (/\p{Nd}$/u.test(needle) && /^(?:[.,/:-]\p{Nd}|[%٪])/u.test(right))
+    return false;
+  // Keep identifiers such as BL-1042 together.
+  if (/[\p{L}\p{N}]-$/u.test(left) || /^-[\p{L}\p{N}]/u.test(right)) return false;
+  return true;
+}
+
+export function searchLines(pages, query, { mode = "nfc", whole = false, details = false } = {}) {
   const needle = key(query.trim(), mode);
   if (!needle) return [];
   const buckets = [[], [], []];
-  pages.forEach(({ text }, i) => {
-    for (const t of text.split("\n")) {
-      const score = rank(key(t, mode), needle, whole);
-      if (score >= 0) buckets[score].push({ i, t });
-    }
+  pages.forEach(({ text, regions }, i) => {
+    text.split("\n").forEach((t, row) => {
+      const line = key(t, mode);
+      let at = line.indexOf(needle);
+      if (at < 0) return;
+      const offsets = boundaries(t, mode);
+      const spans = [];
+      let score = line.trim() === needle ? 0 : 2;
+      while (at >= 0) {
+        const end = at + needle.length;
+        const token = isWhole(line.slice(0, at), needle, line.slice(end));
+        if (offsets.has(at) && offsets.has(end) && (token || !whole)) {
+          if (token) score = Math.min(score, 1);
+          spans.push([offsets.get(at), offsets.get(end)]);
+          at = line.indexOf(needle, end);
+        } else {
+          at = line.indexOf(needle, at + 1);
+        }
+      }
+      if (!spans.length) return;
+      const hit = { i, t };
+      if (details) {
+        const boxes = (regions?.[row] ?? [])
+          .filter(({ start, end }) => spans.some(([a, b]) => start < b && end > a))
+          .map(({ box }) => box);
+        Object.assign(hit, { row, spans, boxes });
+      }
+      buckets[score].push(hit);
+    });
   });
   return buckets.flat();
 }

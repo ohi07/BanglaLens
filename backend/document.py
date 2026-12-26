@@ -117,6 +117,36 @@ def encode(data):
     return base64.b64encode(data).decode("ascii")
 
 
+def deskew(image):
+    """Find small, consistent text-line tilts by horizontal ink projection."""
+    h, w = image.shape[:2]
+    scale = min(1, 900 / max(h, w))
+    if min(h, w) * scale < 80:
+        return image, 0.0
+    thumb = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    gray = cv2.cvtColor(thumb, cv2.COLOR_RGB2GRAY)
+    ink = cv2.threshold(gray, 0, 1, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)[1]
+    if not 0.003 < ink.mean() < 0.35:
+        return image, 0.0
+    y, x = ink.shape
+
+    def score(degrees):
+        matrix = cv2.getRotationMatrix2D((x / 2, y / 2), degrees, 1)
+        rows = cv2.warpAffine(ink, matrix, (x, y), flags=cv2.INTER_NEAREST)
+        return np.var(rows.sum(axis=1))
+
+    baseline = score(0)
+    angle = max(range(-7, 8), key=score)
+    if angle == 0 or abs(angle) == 7 or score(angle) < 1.25 * baseline:
+        return image, 0.0
+    angle = float(max(np.arange(angle - 0.5, angle + 0.6, 0.25), key=score))
+    # Scale to fit the original canvas. Preview, masks and PDF share this geometry.
+    sine = abs(math.sin(math.radians(angle)))
+    zoom = 1 / (1 + max(w / h, h / w) * sine)
+    matrix = cv2.getRotationMatrix2D((w / 2, h / 2), angle, zoom)
+    return cv2.warpAffine(image, matrix, (w, h), borderValue=(255, 255, 255)), angle
+
+
 def enhance_scan(gray):
     # Divide by a smooth estimate of the paper brightness before amplifying contrast.
     # Direct histogram equalization can turn sensor noise in shadows into false text.
@@ -132,6 +162,20 @@ def enhance_scan(gray):
         return np.clip((flat.astype(np.float32) - 70) * 1.9, 0, 255).astype(np.uint8)
     contrast = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8)).apply(gray)
     return cv2.normalize(contrast, None, 0, 255, cv2.NORM_MINMAX)
+
+
+def visible_regions(rows):
+    """Map only surviving OCR regions to offsets in each displayed line."""
+    result = []
+    for row in rows:
+        line = []
+        cursor = 0
+        for word in row:
+            end = cursor + len(word.text.encode("utf-16-le")) // 2
+            line.append({"start": cursor, "end": end, "box": word.box})
+            cursor = end + 1  # One space between OCR words
+        result.append(line)
+    return result
 
 
 def analyze(
@@ -154,6 +198,9 @@ def analyze(
         h, w = image.shape[:2]
         if min(h, w) < 16:
             raise InvalidDocument("Document dimensions are too small.")
+        angle = 0.0
+        if enhance and engine != "handwriting":
+            image, angle = deskew(image)
         gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
         if enhance:
             gray = enhance_scan(gray)
@@ -185,6 +232,8 @@ def analyze(
                 "tables": extract_tables(grids, words),
                 "confidence": round(sum(scores) / len(scores), 1) if scores else None,
                 "words": len(words),
+                "regions": visible_regions(safe),
+                "rotation": angle,
                 "masks": hidden,
                 "width": w,
                 "height": h,

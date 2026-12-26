@@ -49,8 +49,33 @@ Character and word error rates use edit distance after NFC and whitespace normal
 
 Whole-word search with digit equivalence retrieved 10/18 expected query–page pairs on unenhanced OCR and 16/18 with enhancement. Neither run returned an extra page. We count a page once per query because OCR may change line breaks. A hit elsewhere on a page can hide a missed occurrence. For example, the reader lost the nasal mark in `চাঁদ`, and the mixed page read `425।` as `4251`. These four pages are regression examples. Accuracy on real documents remains unmeasured.
 
+## Which matches changed?
+
+Digit equivalence recovered exactly three pairs after NFC. The query `425` found `রসিদ ৪২৫।`, `Book 25` found `বই Book ২৫`, and `A৭` found `কোড A7`. Whole words now excludes numeric fragments inside decimals, grouped amounts, percentages, dates and hyphenated IDs. For example, search for the full `১,২০০.০০` or switch off Whole words to find `২০০`. Lines remain separate, so a word split across two lines still needs separate searches.
+
+## Check highlight positions
+
+![Decomposed Bengali followed by punctuation and the word next](../fixtures/search/span.png)
+
+The [controlled example](../fixtures/search/span.json) uses three code units for কো. NFC reduces that to two. The UI maps each normalized grapheme boundary back to the original line before highlighting. The half-open UTF-16 spans are [0, 3) for কো and [5, 9) for next. Each page's `regions` array follows visible lines in order. Each region has a start, an exclusive end and a pixel box [left, top, right, bottom]. An engine that returns one box per line can only highlight the full line in the preview. Masked words have no regions.
+
+The [browser check](../scripts/check_browser.py) runs a live invoice and replays fixed OCR for the example to verify both boxes even if the installed OCR engine composes the characters. Thanks to [Pranav Kashyap](https://github.com/orgs/community/discussions/216424#discussioncomment-20732046) for the example.
+
+## Additional scan checks
+
+Run `python -m scripts.scan_checks` for the synthetic cases. On a 4° tilted invoice, enhancement corrected the angle by −4° and reduced CER from 20.92% to 0% and WER from 30% to 0%. The faded invoice and split lines had zero transcription errors in both modes. Preserving the line break counts as correct transcription even though search cannot join the fragments.
+
+For a separate check, download [BengaliAI's public screenshot](https://github.com/BengaliAI/bbocr/blob/HEAD/tests/page.png) as page.png. The script verifies its checksum and uses only the paragraph at pixels (0, 143) to (675, 258). No screenshot is bundled.
+
+```sh
+python -m scripts.scan_checks --public-page page.png
+node scripts/check-public.mjs
+```
+
+Whole-word search found 0 of 10 selected terms without enhancement and 4 of 10 with it (আলাপ, নাটক, পৃথিবীর, গবেষক). This small, low-resolution screenshot exposes an OCR limitation. It measures presence of selected words, not overall accuracy, and is excluded from the synthetic benchmark.
+
 ## Add a case
 
 Add a fictional line to [pages.json](../fixtures/search/pages.json) and label both positive and similar negative examples in queries.json. Keep existing line numbers stable. If you change the invoice, update its renderer in backend/sample.py. Run both benchmarks, check what changed and update the expected counts in web/test/search.test.js after reviewing each new hit.
 
-The test design draws on [sahilrajput29’s suggestions in GitHub Community](https://github.com/orgs/community/discussions/216424).
+The test design draws on [sahilrajput29’s suggestions in GitHub Community](https://github.com/orgs/community/discussions/216424#discussioncomment-20727842).

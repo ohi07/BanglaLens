@@ -206,3 +206,28 @@ def test_uneven_lighting_keeps_noisy_page_readable():
     page = submit(render(sample), language="ben", enhance="true").json()["pages"][0]
     expected = normalize(" ".join(sample["lines"]))
     assert error_rate(expected, normalize(page["text"])) < 0.25
+
+
+def test_regions_follow_visible_text():
+    words = [ocr.Word("🙂", (1, 1, 5, 10), 90),
+             ocr.Word("কে\u09be!", (7, 1, 19, 10), 95),
+             ocr.Word("next", (21, 1, 35, 10), 97)]
+    from backend.document import visible_regions
+
+    regions = visible_regions([words])[0]
+    assert [(r["start"], r["end"]) for r in regions] == [(0, 2), (3, 7), (8, 12)]
+    page = submit(example(), masks=json.dumps([
+        {"page": 0, "x": 0, "y": 0, "right": 1, "bottom": 0.15}
+    ])).json()["pages"][0]
+    assert "পদ্মা" not in page["text"]
+    assert len(page["regions"]) == len(page["text"].splitlines())
+    assert all(r["box"][1] >= page["height"] * 0.15 for row in page["regions"] for r in row)
+
+
+def test_skewed_table():
+    rotated = Image.open(BytesIO(example())).rotate(4, expand=True, fillcolor="white")
+    data = BytesIO()
+    rotated.save(data, "PNG")
+    page = submit(data.getvalue(), enhance="true").json()["pages"][0]
+    assert abs(page["rotation"] + 4) <= 0.5
+    assert page["tables"][0][1][0] == "Notebook"

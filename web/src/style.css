@@ -586,3 +586,15 @@ tr:first-child {
   accent-color: var(--green);
   margin: 0;
 }
+.extract mark {
+  background: #ffe38c;
+  color: #392c00;
+  border-radius: 2px;
+}
+.ocr-hit {
+  position: absolute;
+  pointer-events: none;
+  outline: 2px solid #b95808;
+  background: #ffcd3860;
+  border-radius: 2px;
+}

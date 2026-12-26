@@ -1,5 +1,7 @@
 """Run against a local, built app using Playwright Chromium."""
 
+import base64
+import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -33,6 +35,7 @@ def check(page, folder):
     page.get_by_text("No matching lines.").wait_for()
     search.fill("ধন্যবাদ")
     page.locator(".hit").click()
+    page.locator(".ocr-hit").first.wait_for()
     page.get_by_text("Mask area").click()
     box = page.locator(".preview").bounding_box()
     page.mouse.move(box["x"] + 6, box["y"] + 4)
@@ -64,9 +67,39 @@ def check(page, folder):
     assert page.evaluate("document.body.scrollWidth") <= 390
 
 
+def check_spans(page):
+    # Replay decomposed OCR verbatim. A live engine can compose the vowel sign.
+    path = Path("fixtures/search/span.json")
+    case = json.loads(path.read_text(encoding="utf-8"))
+    preview = base64.b64encode(path.with_suffix(".png").read_bytes()).decode()
+    data = dict(case, preview=preview, masks=[], type="Document", confidence=99,
+                tables=[], fields=[], summary={})
+    page.route("**/api/analyze", lambda route: route.fulfill(
+        json=dict(pages=[data], pdf="", automatic_redaction=True)))
+    page.goto(os.getenv("BL_URL", "http://127.0.0.1:8000"))
+    page.get_by_role("button", name="Invoice").click()
+    page.get_by_text("Extract document").click()
+    page.locator("pre").wait_for()
+    for probe in case["queries"]:
+        page.get_by_label("Search all pages").fill(probe["q"])
+        raw = case["text"][slice(*probe["span"])]
+        assert page.locator(".hit mark").text_content() == raw
+        page.locator(".hit").click()
+        assert page.locator("pre mark").text_content() == raw
+        assert page.locator("pre").text_content() == case["text"]
+        box = case["regions"][0][probe["region"]]["box"]
+        x, y, right, bottom = box
+        overlay = page.locator(".ocr-hit")
+        for prop, pixels, size in [("left", x, 420), ("top", y, 140),
+                                   ("width", right-x, 420), ("height", bottom-y, 140)]:
+            percent = overlay.evaluate("(el, prop) => parseFloat(el.style[prop])", prop)
+            assert abs(percent * size / 100 - pixels) < 0.01
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw, TemporaryDirectory() as tmp:
         browser = pw.chromium.launch(executable_path=os.getenv("BL_CHROMIUM"))
         check(browser.new_page(viewport={"width": 1300, "height": 940}), Path(tmp))
+        check_spans(browser.new_page())
         browser.close()
         print("Browser checks passed")

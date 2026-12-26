@@ -24,9 +24,9 @@ The first build downloads packages and both Tesseract language packs. After that
 
 ## Search Bengali text
 
-The Text tab matches equivalent Unicode spellings while keeping the original OCR lines visible. Exact lines appear first. Select **Whole words** to find `কো` without `কোল`. Enable **Match ০–৯ and 0–9** to find both `৪২৫` and `425`. English search ignores case.
+The Text tab matches equivalent Unicode spellings while keeping the original OCR lines visible. Exact lines appear first. Select **Whole words** to find `কো` without `কোল`. Enable **Match ০–৯ and 0–9** to find both `৪২৫` and `425`. English search ignores case. Select a hit to highlight the original text and its OCR regions on the page.
 
-[See four fictional sample pages, search comparisons and OCR error rates](docs/search.md).
+[See four fictional sample pages, search comparisons and OCR error rates including a public screenshot check](docs/search.md).
 
 ## Try it and give feedback
 
@@ -40,13 +40,13 @@ Try the sample invoice. Does the extracted table match the image? For Bengali OC
 
 Check the issue status before starting. See the [contributor guide](CONTRIBUTING.md) for setup and checks.
 
-## Version 0.1.0
+## Version 0.2.0
 
 | Feature | Scope |
 | --- | --- |
 | Printed OCR | Tesseract with Bengali, English or both. Best with upright scans and simple layouts. |
 | Scans | JPEG, PNG, WebP and unlocked PDF. Up to 12 MiB, five PDF pages or one still image up to 32 MP. |
-| Contrast | Optional OpenCV shadow correction for dark scans and local contrast enhancement for faded text. The source colors remain in the PDF. |
+| Contrast | Optional OpenCV shadow correction for dark scans and local contrast enhancement for faded text. Printed scans with a small tilt may also be straightened. The preview and PDF share that rotation and retain source colors. |
 | Forms | Same-line label and value pairs separated by `:`, `ঃ` or `=`. |
 | Invoices and receipts | Keyword classification and rules for numbers, dates, customers, taxes and totals. The summary converts Bengali digits to ASCII. Original script stays in the text and fields. |
 | Tables | Rectangular ruled grids with at least two rows and two columns. Assigns words by their center points. Merged cells, borderless tables and complex columns need review. |
