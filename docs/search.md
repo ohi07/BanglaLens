@@ -61,6 +61,8 @@ The [controlled example](../fixtures/search/span.json) uses three code units for
 
 The [browser check](../scripts/check_browser.py) runs a live invoice and replays fixed OCR for the example to verify both boxes even if the installed OCR engine composes the characters. Thanks to [Pranav Kashyap](https://github.com/orgs/community/discussions/216424#discussioncomment-20732046) for the example.
 
+[trippiez](https://github.com/orgs/community/discussions/216424#discussioncomment-20747733) suggested switching digit matching off, on and off again without reopening the document. The browser test keeps the query `123` fixed. It checks that `Invoice ১২৩` appears only in the middle step, `Invoice 123` always matches and `Invoice 124` never does.
+
 ## Additional scan checks
 
 Run `python -m scripts.scan_checks` for the synthetic cases. On a 4° tilted invoice, enhancement corrected the angle by −4° and reduced CER from 20.92% to 0% and WER from 30% to 0%. The faded invoice and split lines had zero transcription errors in both modes. Preserving the line break counts as correct transcription even though search cannot join the fragments.

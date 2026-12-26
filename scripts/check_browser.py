@@ -74,8 +74,9 @@ def check_spans(page):
     preview = base64.b64encode(path.with_suffix(".png").read_bytes()).decode()
     data = dict(case, preview=preview, masks=[], type="Document", confidence=99,
                 tables=[], fields=[], summary={})
+    invoice = dict(data, text="Invoice 123\nInvoice ১২৩\nInvoice 124", regions=[])
     page.route("**/api/analyze", lambda route: route.fulfill(
-        json=dict(pages=[data], pdf="", automatic_redaction=True)))
+        json=dict(pages=[data, invoice], pdf="", automatic_redaction=True)))
     page.goto(os.getenv("BL_URL", "http://127.0.0.1:8000"))
     page.get_by_role("button", name="Invoice").click()
     page.get_by_text("Extract document").click()
@@ -94,6 +95,17 @@ def check_spans(page):
                                    ("width", right-x, 420), ("height", bottom-y, 140)]:
             percent = overlay.evaluate("(el, prop) => parseFloat(el.style[prop])", prop)
             assert abs(percent * size / 100 - pixels) < 0.01
+
+
+    # Keep the same query and document so a stale result is observable.
+    page.get_by_label("Whole words").check()
+    page.get_by_label("Search all pages").fill("123")
+    toggle = page.get_by_label("Match ০–৯ and 0–9")
+    for enabled in (False, True, False):
+        toggle.set_checked(enabled)
+        expected = ["123", "১২৩"] if enabled else ["123"]
+        assert page.locator(".hit mark").all_text_contents() == expected
+        assert page.locator(".hit").count() == len(expected)
 
 
 if __name__ == "__main__":
