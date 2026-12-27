@@ -600,3 +600,10 @@ tr:first-child {
   background: #ffcd3860;
   border-radius: 2px;
 }
+
+.match-kind {
+  display: block;
+  color: #476058;
+  margin-bottom: 4px;
+  font-weight: 500;
+}

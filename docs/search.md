@@ -4,10 +4,21 @@ Try searching for `কো` on the [reader page](../fixtures/search/pages.json). 
 
 BanglaLens compares lowercase NFC keys and keeps the visible OCR lines unchanged in the text view, clipboard, TXT and JSON text. The structured fields and summary still use normalized values. Search sees only the lines remaining after masking. These rules apply to the web app. PDF viewers provide their own search.
 
-- Exact lines rank above whole tokens, followed by partial matches. Page order breaks ties.
+- Exact lines and whole words come first. With digit matching enabled, equivalent digits follow, then partial matches. Page order breaks ties. Each line takes the label of its strongest match and highlights all matching spans.
+- **Close match** explains why the result appeared. For example, `কো` occurs inside `কোল`, and `123` can match `১২৩` with digit matching on. Canonically equivalent vowel spellings still count as exact matches.
 - Partial matches must start and end at grapheme boundaries. Letters, combining marks, digits, underscores and join controls continue a word. The Bengali danda acts as punctuation.
 - **Match ০–৯ and 0–9** lets a search for `425` find `৪২৫`. Keep it off when script differences matter, especially for identifiers. Turn on **Whole words** to exclude `৪২৫০`.
 - There is no edit distance or global removal of vowels, dots, markers or join controls. Tests include split vowel signs, nukta, chandrabindu, anusvara, visarga, conjuncts, broken clusters, ZWJ and ZWNJ. Use a modern browser with Intl.Segmenter.
+
+## Words one mark apart
+
+[dalawhatumus](https://github.com/orgs/community/discussions/216424#discussioncomment-20765480) suggested testing words whose meanings change with a single mark. The search tests check both directions with and without whole words and digit matching. The chandrabindu stays significant.
+
+| Without chandrabindu | With chandrabindu |
+| --- | --- |
+| হাস (laugh) | হাঁস (duck) |
+| বাধা (obstacle) | বাঁধা (tied) |
+| কাটা (cut) | কাঁটা (thorn) |
 
 ## Reproduce
 

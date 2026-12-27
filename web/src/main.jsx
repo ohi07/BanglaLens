@@ -400,7 +400,10 @@ function Review({ result, reset, run, file, boxes }) {
                 <div>
                   {hits.map((hit, j) => (
                     <button className="hit" key={j} onClick={() => move(hit.i, hit)}>
-                      <span>p. {hit.i + 1} · <MarkedLine hit={hit} /></span>
+                      <span>
+                        <small className="match-kind">Page {hit.i + 1} · {hit.label}</small>
+                        <MarkedLine hit={hit} />
+                      </span>
                     </button>
                   ))}
                 </div>

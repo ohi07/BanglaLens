@@ -34,10 +34,18 @@ function isWhole(left, needle, right) {
   return true;
 }
 
+// The strongest occurrence determines a line's label and rank.
+const labels = [
+  "Exact line", "Whole word",
+  "Close match · equivalent digits", "Close match · equivalent digits",
+  "Close match · partial", "Close match · partial with equivalent digits",
+];
+
 export function searchLines(pages, query, { mode = "nfc", whole = false, details = false } = {}) {
   const needle = key(query.trim(), mode);
   if (!needle) return [];
-  const buckets = [[], [], []];
+  const literal = mode === "digits" ? key(query.trim(), "nfc") : needle;
+  const buckets = labels.map(() => []);
   pages.forEach(({ text, regions }, i) => {
     text.split("\n").forEach((t, row) => {
       const line = key(t, mode);
@@ -45,13 +53,17 @@ export function searchLines(pages, query, { mode = "nfc", whole = false, details
       if (at < 0) return;
       const offsets = boundaries(t, mode);
       const spans = [];
-      let score = line.trim() === needle ? 0 : 2;
+      const full = line.trim() === needle;
+      let score = Infinity;
       while (at >= 0) {
         const end = at + needle.length;
         const token = isWhole(line.slice(0, at), needle, line.slice(end));
         if (offsets.has(at) && offsets.has(end) && (token || !whole)) {
-          if (token) score = Math.min(score, 1);
-          spans.push([offsets.get(at), offsets.get(end)]);
+          const span = [offsets.get(at), offsets.get(end)];
+          const folded = mode === "digits" && key(t.slice(...span), "nfc") !== literal;
+          const rank = token ? (full ? 0 : 1) + (folded ? 2 : 0) : (folded ? 5 : 4);
+          score = Math.min(score, rank);
+          spans.push(span);
           at = line.indexOf(needle, end);
         } else {
           at = line.indexOf(needle, at + 1);
@@ -63,7 +75,7 @@ export function searchLines(pages, query, { mode = "nfc", whole = false, details
         const boxes = (regions?.[row] ?? [])
           .filter(({ start, end }) => spans.some(([a, b]) => start < b && end > a))
           .map(({ box }) => box);
-        Object.assign(hit, { row, spans, boxes });
+        Object.assign(hit, { row, spans, boxes, label: labels[score] });
       }
       buckets[score].push(hit);
     });

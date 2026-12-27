@@ -106,3 +106,32 @@ test("count each matching line once across pages", () => {
   assert.equal(formatSearchCount(hits.length), "2 matching lines");
   assert.equal(hits.find(hit => hit.i === 0).spans.length, 2);
 });
+
+test("a single Bengali mark can change meaning in either direction", () => {
+  for (const pair of [["হাস", "হাঁস"], ["বাধা", "বাঁধা"], ["কাটা", "কাঁটা"]]) {
+    for (const q of pair) {
+      for (const mode of ["nfc", "digits"]) {
+        for (const whole of [false, true]) {
+          assert.deepEqual(find(pair.join("\n"), q, { mode, whole }), [q]);
+        }
+      }
+    }
+  }
+});
+
+test("canonical equivalents are exact and substrings are labelled", () => {
+  const hits = searchLines([{ text: "কোল\nকো।\nকে\u09be" }], "কো", { details: true });
+  assert.deepEqual(hits.map(h => h.label), ["Exact line", "Whole word", "Close match · partial"]);
+});
+
+test("literal words precede equivalent digits and partial hits across pages", () => {
+  const pages = [{ text: "১২৩৪\n১২৩\nInvoice ১২৩" }, { text: "1234\n১২৩ 123\n123" }];
+  const hits = searchLines(pages, "123", { mode: "digits", details: true });
+  assert.deepEqual(hits.map(h => h.t), ["123", "১২৩ 123", "১২৩", "Invoice ১২৩", "1234", "১২৩৪"]);
+  assert.equal(hits[1].label, "Whole word");
+  assert.equal(hits[1].spans.length, 2);
+  assert.equal(hits[2].label, "Close match · equivalent digits");
+  assert.equal(hits[5].label, "Close match · partial with equivalent digits");
+  assert.deepEqual(searchLines(pages, "১২৩", { mode: "digits", whole: true }).map(h => h.t),
+    ["১২৩", "Invoice ১২৩", "১২৩ 123", "123"]);
+});
